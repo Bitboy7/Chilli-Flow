@@ -53,7 +53,7 @@ const copy: Record<LibraryScope, { title: string; description: string }> = {
 function LibrarySkeleton({ table }: { table: boolean }) {
   if (table) {
     return (
-      <div className="space-y-2 rounded-xl border border-white/[0.06] p-3">
+      <div className="space-y-2 rounded-[14px] bg-white/[0.025] p-3">
         {Array.from({ length: 7 }).map((_, index) => (
           <div key={index} className="h-14 animate-pulse rounded-lg bg-white/[0.035]" />
         ))}
@@ -62,9 +62,9 @@ function LibrarySkeleton({ table }: { table: boolean }) {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="aspect-[4/5] animate-pulse rounded-2xl border border-white/[0.05] bg-white/[0.025]" />
+        <div key={index} className="aspect-[4/5] animate-pulse rounded-[14px] bg-white/[0.035]" />
       ))}
     </div>
   );
@@ -137,14 +137,14 @@ export function LibraryPage({ scope = "library" }: { scope?: LibraryScope }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[96rem] p-5 lg:p-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.07] pb-4">
+    <div className="mx-auto w-full max-w-[100rem] px-5 pb-10 pt-7 lg:px-8 lg:pt-9">
+      <header className="flex flex-wrap items-center justify-between gap-5">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-stone-100">{pageCopy.title}</h2>
-          <p className="mt-1 text-sm text-stone-400">{pageCopy.description}</p>
+          <h2 className="text-[1.7rem] font-bold tracking-[-0.025em] text-white text-balance">{pageCopy.title}</h2>
+          <p className="mt-1.5 max-w-2xl text-[0.82rem] leading-5 text-stone-400 text-pretty">{pageCopy.description}</p>
         </div>
-        <div className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/[0.025] px-3 text-xs text-stone-400">
-          <FolderKanban className="size-4 text-orange-300" />
+        <div className="inline-flex min-h-9 items-center gap-2 rounded-full bg-white/[0.055] px-3 text-[0.72rem] font-medium text-stone-300 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)]">
+          <FolderKanban className="size-3.5 text-orange-400" />
           {isStatusLoading ? "Consultando carpetas…" : (status?.watchedFolderCount ?? 0) + " carpetas activas"}
         </div>
       </header>
@@ -158,13 +158,13 @@ export function LibraryPage({ scope = "library" }: { scope?: LibraryScope }) {
         </section>
       ) : null}
 
-      <section className="mt-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-medium text-stone-200">
+      <section className="mt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-[0.82rem] font-semibold text-stone-200">
               {total === 1 ? "1 proyecto" : total + " proyectos"}
             </h3>
-            <p className="mt-1 text-xs text-stone-400">
+            <p className="rounded-full bg-white/[0.045] px-2 py-1 text-[0.65rem] text-stone-400">
               Página {query.page}
               {activeFilterCount > 0 ? " · " + activeFilterCount + " filtros activos" : ""}
             </p>
@@ -212,7 +212,7 @@ export function LibraryPage({ scope = "library" }: { scope?: LibraryScope }) {
             )}
           </div>
         ) : libraryView === "grid" ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {items.map((project) => <ProjectCard key={project.id} project={project} />)}
           </div>
         ) : (

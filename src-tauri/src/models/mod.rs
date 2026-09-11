@@ -21,11 +21,11 @@ pub use finish_mode::{
     FinishDashboard, FinishProjectItem, FinishProjectPlan, FinishSummary, FinishTask,
     UpdateFinishPlanInput,
 };
+#[cfg(test)]
+pub use finish_mode::{FinishPriority, FinishTaskInput, FinishTaskStatus};
 pub use handoff::{
     CreateHandoffInput, HandoffExportResult, HandoffPreview, HandoffSettings,
 };
-#[cfg(test)]
-pub use finish_mode::{FinishPriority, FinishTaskInput, FinishTaskStatus};
 pub use project::DiscoveredProject;
 pub use project_detail::{CoverAsset, ProjectDetail, ProjectFolderCategory, ProjectFolderPaths, UpdateProjectInput};
 pub use project_file::{ProjectFile, ProjectFileCategory, SyncProjectFilesResult};
@@ -40,4 +40,4 @@ pub use playback::{
 pub use scan::{ScanFinished, ScanHistoryEntry, ScanHistoryPage, ScanProgress, ScanSession};
 pub use watched_folder::WatchedFolder;
 pub use audio_analysis::{AudioAnalysis, CachedAudioAnalysis};
-pub use workspace::{CreateWorkspaceInput, DawInstallation};
+pub use workspace::{AddDawTemplateInput, CreateWorkspaceInput, DawInstallation, DawTemplate};

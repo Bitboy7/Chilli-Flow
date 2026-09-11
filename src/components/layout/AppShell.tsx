@@ -12,13 +12,13 @@ export function AppShell() {
   useScanEvents();
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#171513] text-stone-100">
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--app-bg)] text-stone-100">
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <ScanProgressBar />
-          <main className="min-h-0 flex-1 overflow-y-auto">
+          <main className="app-content min-h-0 flex-1 overflow-y-auto">
             <Suspense fallback={<div className="grid min-h-80 place-items-center text-sm text-stone-600">Cargando vista…</div>}><Outlet /></Suspense>
           </main>
         </div>

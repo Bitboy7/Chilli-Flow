@@ -1,14 +1,10 @@
-use rusqlite::{
-    params_from_iter,
-    types::Value,
-    Connection,
-};
+use rusqlite::{params_from_iter, types::Value, Connection};
 
 use crate::{
     errors::AppResult,
     models::{
-        ProjectFacets, ProjectListItem, ProjectPage, ProjectQuery, ProjectSort,
-        ProjectStatusFacet, ProjectTagFacet, SortDirection,
+        ProjectFacets, ProjectListItem, ProjectPage, ProjectQuery, ProjectSort, ProjectStatusFacet,
+        ProjectTagFacet, SortDirection,
     },
 };
 
@@ -155,9 +151,8 @@ impl ProjectQueryRepository {
 }
 
 fn filters(query: &ProjectQuery) -> (String, Vec<Value>) {
-    let mut conditions = vec![
-        "p.is_missing = 0 AND p.parent_project_id IS NULL AND p.version_kind = 'primary'",
-    ];
+    let mut conditions =
+        vec!["p.is_missing = 0 AND p.parent_project_id IS NULL AND p.version_kind = 'primary'"];
     let mut values = Vec::new();
 
     if let Some(search) = &query.search {
@@ -225,7 +220,7 @@ fn order_by(sort: ProjectSort, direction: SortDirection) -> String {
     match sort {
         ProjectSort::Name => format!("p.display_name COLLATE NOCASE {direction}"),
         ProjectSort::Modified => {
-            format!("p.file_modified_at IS NULL ASC, p.file_modified_at {direction}")
+            format!("COALESCE(p.file_modified_at, p.indexed_at) IS NULL ASC, COALESCE(p.file_modified_at, p.indexed_at) {direction}")
         }
         ProjectSort::Created => {
             format!("p.file_created_at IS NULL ASC, p.file_created_at {direction}")
@@ -234,7 +229,6 @@ fn order_by(sort: ProjectSort, direction: SortDirection) -> String {
         ProjectSort::Imported => format!("p.indexed_at {direction}"),
     }
 }
-
 fn map_project(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectListItem> {
     let tags: String = row.get(19)?;
     Ok(ProjectListItem {
@@ -426,8 +420,14 @@ mod tests {
         let page = ProjectQueryRepository::page(&connection, ProjectQuery::default())
             .expect("library page");
         assert_eq!(page.total, 2);
-        assert!(page.items.iter().all(|project| project.display_name != "Backup"));
-        assert!(page.items.iter().all(|project| project.display_name != "Orphan"));
+        assert!(page
+            .items
+            .iter()
+            .all(|project| project.display_name != "Backup"));
+        assert!(page
+            .items
+            .iter()
+            .all(|project| project.display_name != "Orphan"));
     }
 
     #[test]

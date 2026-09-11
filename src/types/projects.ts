@@ -187,6 +187,24 @@ export interface DawInstallation {
   extension: string;
   installed: boolean;
   executablePath: string | null;
+  defaultProjectDirectory: string | null;
+}
+
+export interface DawTemplate {
+  id: number;
+  name: string;
+  daw: string;
+  extension: string;
+  filePath: string;
+  isDefault: boolean;
+  isMissing: boolean;
+}
+
+export interface AddDawTemplateInput {
+  name: string;
+  daw: string;
+  extension: string;
+  filePath: string;
 }
 
 export interface CreateWorkspaceInput {

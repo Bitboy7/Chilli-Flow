@@ -59,7 +59,7 @@ Project name/
 └── Project Info.json
 ```
 
-Chilli Flow never fabricates a proprietary session. With a compatible template, it copies the real project into `Project Files`; without a template, the workspace waits for the first save from the selected DAW and links that session during the next library scan.
+Chilli Flow never fabricates a proprietary session. **Settings → Starter templates** can store multiple base sessions for each DAW and choose one default. When creating a workspace, the selected template is copied under the project name into `Project Files` and opened from there; the original file is never modified. Without a template, the workspace waits for the first save from the selected DAW and links that session during the next library scan.
 
 Existing projects can preview an individual root and a DAW-aware folder proposal. For a loose project file, the user chooses **copy and organize** (recommended), **move and organize**, or **create folders only**. The preview exposes source, destination, folders, and risks before confirmation. Copying keeps the original as a confirmed version; moving preserves the project's identity and metadata. Projects that already have a dedicated root reuse it without creating a nested duplicate.
 

@@ -98,8 +98,8 @@ export function Select({
           }
         }}
         className={[
-          "group flex h-11 w-full items-center justify-between gap-3 rounded-xl border bg-black/20 px-3 text-left text-sm outline-none transition",
-          "border-white/[0.08] text-stone-200 hover:border-orange-400/35 hover:bg-orange-400/[0.045]",
+          "group flex h-10 w-full items-center justify-between gap-3 rounded-[10px] border bg-white/[0.045] px-3 text-left text-xs outline-none transition",
+          "border-white/[0.07] text-stone-200 hover:border-white/[0.14] hover:bg-white/[0.07]",
           "focus-visible:border-orange-400/60 focus-visible:ring-2 focus-visible:ring-orange-400/15",
           isOpen ? "border-orange-400/55 bg-orange-400/[0.05] ring-2 ring-orange-400/10" : "",
           disabled ? "cursor-not-allowed opacity-40" : "",
@@ -109,17 +109,17 @@ export function Select({
         <ChevronDown
           aria-hidden="true"
           className={[
-            "size-4 shrink-0 text-stone-600 transition duration-200 group-hover:text-orange-300",
+            "size-4 shrink-0 text-stone-400 transition duration-200 group-hover:text-orange-300",
             isOpen ? "rotate-180 text-orange-300" : "",
           ].join(" ")}
         />
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-xl border border-white/[0.1] bg-[#1b1816] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+        <div className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-[12px] bg-[#28282b] p-1.5 shadow-[0_6px_8px_rgba(0,0,0,0.42)]">
           {searchable ? (
             <div className="relative mb-1.5">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-stone-600" />
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-stone-400" />
               <input
                 ref={searchRef}
                 value={query}
@@ -141,7 +141,7 @@ export function Select({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={"Buscar en " + ariaLabel.toLocaleLowerCase("es")}
-                className="h-9 w-full rounded-lg border border-white/[0.08] bg-black/25 pl-9 pr-3 text-xs text-stone-200 outline-none placeholder:text-stone-600 focus:border-orange-400/45 focus:ring-2 focus:ring-orange-400/10"
+                className="h-9 w-full rounded-[9px] border border-white/[0.08] bg-black/25 pl-9 pr-3 text-xs text-stone-200 outline-none placeholder:text-stone-400 focus:border-orange-400/45 focus:ring-2 focus:ring-orange-400/10"
               />
             </div>
           ) : null}
@@ -181,8 +181,8 @@ export function Select({
                   }}
                   className={[
                     "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs outline-none transition",
-                    "text-stone-400 hover:bg-orange-500/10 hover:text-orange-100 focus:bg-orange-500/15 focus:text-orange-100",
-                    isSelected ? "bg-orange-500/[0.08] text-orange-200" : "",
+                    "text-stone-300 hover:bg-white/[0.07] hover:text-white focus:bg-white/[0.09] focus:text-white",
+                    isSelected ? "bg-orange-500/[0.12] text-white" : "",
                   ].join(" ")}
                 >
                   <span className="truncate">{option.label}</span>
@@ -191,7 +191,7 @@ export function Select({
               );
             })}
             {visibleOptions.length === 0 ? (
-              <p className="px-3 py-5 text-center text-xs text-stone-600">Sin resultados</p>
+              <p className="px-3 py-5 text-center text-xs text-stone-400">Sin resultados</p>
             ) : null}
           </div>
         </div>

@@ -86,10 +86,10 @@ export function ProjectFilters() {
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
-    <section className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.018] p-3" aria-label="Filtros de biblioteca">
+    <section className="mt-5 rounded-[14px] bg-white/[0.035] p-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)]" aria-label="Filtros de biblioteca">
       <div className="flex flex-wrap items-end gap-2">
-        <div className="mr-1 flex h-11 items-center gap-2 self-end px-1 text-xs font-medium text-stone-300">
-          <SlidersHorizontal className="size-4 text-orange-300" />
+        <div className="mr-1 flex h-10 items-center gap-2 self-end px-1 text-xs font-medium text-stone-300">
+          <SlidersHorizontal className="size-4 text-orange-400" />
           <span className="hidden xl:inline">Filtrar</span>
           {isLoadingFacets ? <span className="sr-only">Actualizando opciones</span> : null}
         </div>
@@ -118,7 +118,7 @@ export function ProjectFilters() {
           onClick={() => setShowMore((current) => !current)}
           aria-expanded={showMore}
           className={[
-            "inline-flex h-11 items-center gap-2 self-end rounded-xl border px-3 text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400",
+            "inline-flex h-10 items-center gap-2 self-end rounded-[10px] border px-3 text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400",
             showMore || advancedCount
               ? "border-orange-400/25 bg-orange-400/[0.06] text-orange-200"
               : "border-white/[0.08] text-stone-400 hover:bg-white/[0.04] hover:text-stone-100",
@@ -134,7 +134,7 @@ export function ProjectFilters() {
           aria-pressed={query.favoriteOnly}
           onClick={() => update("favoriteOnly", !query.favoriteOnly)}
           className={[
-            "inline-flex size-11 items-center justify-center self-end rounded-xl border transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400",
+            "inline-flex size-10 items-center justify-center self-end rounded-[10px] border transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400",
             query.favoriteOnly
               ? "border-red-400/20 bg-red-400/[0.07] text-red-300"
               : "border-white/[0.08] text-stone-400 hover:bg-white/[0.04] hover:text-stone-100",
@@ -146,7 +146,7 @@ export function ProjectFilters() {
         </button>
 
         {activeFilters.length ? (
-          <button type="button" onClick={reset} className="inline-flex h-11 items-center gap-2 self-end rounded-xl px-3 text-xs text-stone-400 hover:bg-white/[0.04] hover:text-stone-100">
+          <button type="button" onClick={reset} className="inline-flex h-10 items-center gap-2 self-end rounded-[10px] px-3 text-xs text-stone-400 hover:bg-white/[0.05] hover:text-stone-100">
             <RotateCcw className="size-3.5" /> Restablecer
           </button>
         ) : null}

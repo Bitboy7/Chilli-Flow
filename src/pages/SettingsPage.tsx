@@ -2,24 +2,37 @@ import {
   BadgePlus,
   Check,
   CircleAlert,
+  FileStack,
+  FolderOpen,
   LoaderCircle,
   LockKeyhole,
   Palette,
   Puzzle,
+  Star,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { Select } from "../components/ui/Select";
 import {
   addCustomExtension,
   getExtensionCatalog,
   removeCustomExtension,
   setCustomExtensionEnabled,
 } from "../services/extension-service";
+import {
+  addDawTemplate,
+  listDawInstallations,
+  listDawTemplates,
+  removeDawTemplate,
+  selectWorkspaceTemplate,
+  setDefaultDawTemplate,
+} from "../services/workspace-service";
 import { useToastStore } from "../stores/toast-store";
 import { useUiStore } from "../stores/ui-store";
 import { colorThemes } from "../theme/color-themes";
 import type { ExtensionCatalogItem } from "../types/folders";
+import type { DawInstallation, DawTemplate } from "../types/projects";
 import { errorMessage } from "../utils/errors";
 
 function ExtensionRow({
@@ -140,10 +153,17 @@ function ExtensionRow({
 
 export function SettingsPage() {
   const [catalog, setCatalog] = useState<ExtensionCatalogItem[]>([]);
+  const [installations, setInstallations] = useState<DawInstallation[]>([]);
+  const [templates, setTemplates] = useState<DawTemplate[]>([]);
   const [extension, setExtension] = useState("");
   const [dawName, setDawName] = useState("");
+  const [templateDawValue, setTemplateDawValue] = useState("");
+  const [templateName, setTemplateName] = useState("");
+  const [templatePath, setTemplatePath] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const [templateActionId, setTemplateActionId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const pushToast = useToastStore((state) => state.push);
   const colorTheme = useUiStore((state) => state.colorTheme);
@@ -151,14 +171,30 @@ export function SettingsPage() {
 
   const load = useCallback(async () => {
     try {
-      const items = await getExtensionCatalog();
+      const [items, detectedDaws, savedTemplates] = await Promise.all([
+        getExtensionCatalog(),
+        listDawInstallations(),
+        listDawTemplates(),
+      ]);
       setCatalog(items);
+      setInstallations(detectedDaws);
+      setTemplates(savedTemplates);
+      setTemplateDawValue((current) => current || (detectedDaws[0] ? dawValue(detectedDaws[0]) : ""));
       setLoadError(null);
     } catch (error) {
       setLoadError(errorMessage(error));
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const selectedTemplateDaw = useMemo(
+    () => installations.find((item) => dawValue(item) === templateDawValue) ?? null,
+    [installations, templateDawValue],
+  );
+
+  const reloadTemplates = useCallback(async () => {
+    setTemplates(await listDawTemplates());
   }, []);
 
   useEffect(() => {
@@ -186,6 +222,93 @@ export function SettingsPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const chooseTemplateFile = async () => {
+    if (!selectedTemplateDaw) return;
+    try {
+      const selectedPath = await selectWorkspaceTemplate(selectedTemplateDaw.extension);
+      if (!selectedPath) return;
+      setTemplatePath(selectedPath);
+      setTemplateName((current) => current.trim() || fileStem(selectedPath));
+    } catch (error) {
+      pushToast({
+        kind: "error",
+        title: "No se pudo seleccionar la plantilla",
+        description: errorMessage(error),
+      });
+    }
+  };
+
+  const handleTemplateSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedTemplateDaw || !templatePath) return;
+    setIsSavingTemplate(true);
+    try {
+      await addDawTemplate({
+        name: templateName,
+        daw: selectedTemplateDaw.daw,
+        extension: selectedTemplateDaw.extension,
+        filePath: templatePath,
+      });
+      setTemplateName("");
+      setTemplatePath(null);
+      await reloadTemplates();
+      pushToast({
+        kind: "success",
+        title: "Plantilla agregada",
+        description: "Ya está disponible al crear proyectos con " + selectedTemplateDaw.daw + ".",
+      });
+    } catch (error) {
+      pushToast({
+        kind: "error",
+        title: "No se pudo agregar la plantilla",
+        description: errorMessage(error),
+      });
+    } finally {
+      setIsSavingTemplate(false);
+    }
+  };
+
+  const makeTemplateDefault = async (template: DawTemplate) => {
+    setTemplateActionId(template.id);
+    try {
+      await setDefaultDawTemplate(template.id);
+      await reloadTemplates();
+      pushToast({
+        kind: "success",
+        title: "Plantilla predeterminada actualizada",
+        description: template.name + " se seleccionará automáticamente para " + template.daw + ".",
+      });
+    } catch (error) {
+      pushToast({
+        kind: "error",
+        title: "No se pudo cambiar la plantilla predeterminada",
+        description: errorMessage(error),
+      });
+    } finally {
+      setTemplateActionId(null);
+    }
+  };
+
+  const deleteTemplate = async (template: DawTemplate) => {
+    if (!window.confirm("¿Quitar “" + template.name + "” de Chilli Flow? El archivo original no se eliminará.")) {
+      return;
+    }
+    setTemplateActionId(template.id);
+    try {
+      await removeDawTemplate(template.id);
+      await reloadTemplates();
+      pushToast({ kind: "success", title: "Plantilla eliminada de la biblioteca" });
+    } catch (error) {
+      pushToast({
+        kind: "error",
+        title: "No se pudo eliminar la plantilla",
+        description: errorMessage(error),
+      });
+    } finally {
+      setTemplateActionId(null);
     }
   };
 
@@ -242,6 +365,141 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <section className="border-b border-white/[0.07] py-6" aria-labelledby="daw-templates-heading">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-400/[0.08] text-orange-300">
+            <FileStack className="size-4" />
+          </span>
+          <div>
+            <h3 id="daw-templates-heading" className="text-sm font-medium text-stone-200">Plantillas de inicio</h3>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-stone-400">
+              Guarda varias sesiones base por DAW. La predeterminada se seleccionará sola y se copiará con el nombre del nuevo workspace.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={(event) => void handleTemplateSubmit(event)} className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.018] p-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            <div>
+              <span className="mb-1.5 block text-[0.68rem] text-stone-400">DAW</span>
+              <Select
+                ariaLabel="DAW de la plantilla"
+                disabled={installations.length === 0 || isSavingTemplate || templateActionId !== null}
+                value={templateDawValue}
+                onChange={(value) => {
+                  setTemplateDawValue(value);
+                  setTemplatePath(null);
+                  setTemplateName("");
+                }}
+                options={installations.map((item) => ({
+                  value: dawValue(item),
+                  label: item.daw + " · " + item.extension,
+                }))}
+              />
+            </div>
+            <label>
+              <span className="mb-1.5 block text-[0.68rem] text-stone-400">Nombre visible</span>
+              <input
+                value={templateName}
+                onChange={(event) => setTemplateName(event.currentTarget.value)}
+                disabled={isSavingTemplate || templateActionId !== null}
+                required
+                maxLength={80}
+                placeholder="Minimal, Mezcla, Grabación…"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-black/20 px-3 text-sm text-stone-200 outline-none placeholder:text-stone-500 focus:border-orange-400/40"
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!selectedTemplateDaw || isSavingTemplate || templateActionId !== null}
+              onClick={() => void chooseTemplateFile()}
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.09] px-3.5 text-xs text-stone-300 transition hover:border-orange-400/30 hover:bg-white/[0.035] hover:text-orange-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <FolderOpen className="size-4" />
+              Elegir archivo
+            </button>
+            <p className="min-w-0 flex-1 truncate text-xs text-stone-500" title={templatePath ?? undefined}>
+              {templatePath ? lastSegment(templatePath) : "Ningún archivo seleccionado"}
+            </p>
+            <button
+              type="submit"
+              disabled={!selectedTemplateDaw || !templatePath || !templateName.trim() || isSavingTemplate || templateActionId !== null}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-orange-950 transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isSavingTemplate ? <LoaderCircle className="size-3.5 animate-spin" /> : <BadgePlus className="size-3.5" />}
+              Agregar plantilla
+            </button>
+          </div>
+          <p className="mt-3 text-[0.68rem] leading-5 text-stone-500">
+            Chilli Flow sólo guarda la ubicación. Al crear un proyecto copiará el archivo; la plantilla original nunca se modifica.
+          </p>
+        </form>
+
+        {templates.length === 0 && !isLoading ? (
+          <div className="mt-4 rounded-xl border border-dashed border-white/[0.09] px-4 py-6 text-center">
+            <p className="text-sm text-stone-300">Todavía no hay plantillas configuradas.</p>
+            <p className="mt-1 text-xs text-stone-500">La primera que agregues para cada DAW quedará como predeterminada.</p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2" aria-label="Plantillas configuradas">
+            {templates.map((template) => {
+              const isActing = templateActionId === template.id;
+              return (
+                <div
+                  key={template.id}
+                  className={[
+                    "flex flex-wrap items-center gap-3 rounded-xl border px-3 py-3",
+                    template.isMissing
+                      ? "border-amber-400/20 bg-amber-400/[0.035]"
+                      : "border-white/[0.07] bg-white/[0.02]",
+                  ].join(" ")}
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-black/20 text-orange-300">
+                    <FileStack className="size-4" />
+                  </span>
+                  <div className="min-w-44 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium text-stone-200">{template.name}</p>
+                      <span className="rounded-md bg-white/[0.045] px-1.5 py-0.5 text-[0.62rem] text-stone-400">
+                        {template.daw} · {template.extension}
+                      </span>
+                      {template.isMissing ? <span className="text-[0.65rem] text-amber-300">Archivo no disponible</span> : null}
+                    </div>
+                    <p className="mt-1 truncate text-[0.68rem] text-stone-500" title={template.filePath}>{template.filePath}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={template.isDefault}
+                    disabled={template.isDefault || template.isMissing || templateActionId !== null}
+                    onClick={() => void makeTemplateDefault(template)}
+                    className={[
+                      "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[0.68rem] transition disabled:cursor-default",
+                      template.isDefault
+                        ? "bg-orange-400/[0.09] text-orange-200"
+                        : "text-stone-400 hover:bg-white/[0.04] hover:text-stone-200 disabled:opacity-40",
+                    ].join(" ")}
+                  >
+                    {isActing ? <LoaderCircle className="size-3.5 animate-spin" /> : <Star className={template.isDefault ? "size-3.5 fill-current" : "size-3.5"} />}
+                    {template.isDefault ? "Predeterminada" : "Usar por defecto"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={templateActionId !== null}
+                    onClick={() => void deleteTemplate(template)}
+                    className="grid size-9 place-items-center rounded-lg text-stone-500 transition hover:bg-red-400/10 hover:text-red-300 disabled:opacity-40"
+                    aria-label={"Eliminar plantilla " + template.name}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <div className="mt-6">
         <h3 className="text-base font-medium text-stone-200">Extensiones de proyectos</h3>
         <p className="mt-1 text-xs leading-5 text-stone-400">Amplía el catálogo sin modificar el código. Los cambios se aplican en el siguiente escaneo.</p>
@@ -285,7 +543,7 @@ export function SettingsPage() {
           <button
             type="submit"
             disabled={isSaving}
-            className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-stone-950 hover:bg-orange-400 disabled:cursor-wait disabled:opacity-50"
+            className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-orange-950 hover:bg-orange-400 disabled:cursor-wait disabled:opacity-50"
           >
             {isSaving ? (
               <LoaderCircle className="size-3.5 animate-spin" />
@@ -358,4 +616,18 @@ export function SettingsPage() {
       )}
     </div>
   );
+}
+
+function dawValue(item: DawInstallation) {
+  return item.daw + "|" + item.extension;
+}
+
+function lastSegment(path: string) {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+}
+
+function fileStem(path: string) {
+  const fileName = lastSegment(path);
+  const extensionIndex = fileName.lastIndexOf(".");
+  return extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
 }

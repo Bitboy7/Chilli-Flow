@@ -9,7 +9,9 @@ import {
   LoaderCircle,
   Music4,
   PackageOpen,
+  Settings2,
   Sparkles,
+  TriangleAlert,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -19,11 +21,12 @@ import { openProject } from "../services/project-service";
 import {
   createWorkspace,
   listDawInstallations,
+  listDawTemplates,
   selectWorkspaceParent,
   selectWorkspaceTemplate,
 } from "../services/workspace-service";
 import { useToastStore } from "../stores/toast-store";
-import type { DawInstallation } from "../types/projects";
+import type { DawInstallation, DawTemplate } from "../types/projects";
 import { errorMessage } from "../utils/errors";
 
 const folders = [
@@ -41,21 +44,25 @@ export function NewProjectPage() {
   const navigate = useNavigate();
   const pushToast = useToastStore((state) => state.push);
   const [installations, setInstallations] = useState<DawInstallation[]>([]);
+  const [templates, setTemplates] = useState<DawTemplate[]>([]);
   const [selectedValue, setSelectedValue] = useState("");
   const [name, setName] = useState("");
   const [parentDirectory, setParentDirectory] = useState("");
-  const [templatePath, setTemplatePath] = useState<string | null>(null);
+  const [locationSource, setLocationSource] = useState<"suggested" | "manual">("suggested");
+  const [templateSelection, setTemplateSelection] = useState("none");
+  const [temporaryTemplatePath, setTemporaryTemplatePath] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void listDawInstallations()
-      .then((items) => {
+    void Promise.all([listDawInstallations(), listDawTemplates()])
+      .then(([items, savedTemplates]) => {
         const sorted = [...items].sort((left, right) =>
           Number(right.installed) - Number(left.installed)
           || left.daw.localeCompare(right.daw, "es"),
         );
         setInstallations(sorted);
+        setTemplates(savedTemplates);
         const initial = sorted.find((item) => item.installed) ?? sorted[0];
         if (initial) setSelectedValue(valueFor(initial));
       })
@@ -73,12 +80,48 @@ export function NewProjectPage() {
     () => installations.find((item) => valueFor(item) === selectedValue) ?? null,
     [installations, selectedValue],
   );
+  const dawTemplates = useMemo(
+    () => templates.filter((template) =>
+      selected
+      && template.daw.toLocaleLowerCase("es") === selected.daw.toLocaleLowerCase("es")
+      && template.extension.toLocaleLowerCase("es") === selected.extension.toLocaleLowerCase("es"),
+    ),
+    [selected, templates],
+  );
+  const availableTemplates = useMemo(
+    () => dawTemplates.filter((template) => !template.isMissing),
+    [dawTemplates],
+  );
+  const selectedSavedTemplate = useMemo(() => {
+    if (!templateSelection.startsWith("saved:")) return null;
+    const id = Number(templateSelection.slice("saved:".length));
+    return availableTemplates.find((template) => template.id === id) ?? null;
+  }, [availableTemplates, templateSelection]);
+  const templatePath = selectedSavedTemplate?.filePath
+    ?? (templateSelection === "temporary" ? temporaryTemplatePath : null);
+  const unavailableDefault = dawTemplates.find((template) => template.isDefault && template.isMissing) ?? null;
+
+  useEffect(() => {
+    const defaultTemplate = availableTemplates.find((template) => template.isDefault);
+    setTemplateSelection(defaultTemplate ? "saved:" + defaultTemplate.id : "none");
+    setTemporaryTemplatePath(null);
+  }, [selectedValue, templates]);
+
+  useEffect(() => {
+    if (locationSource === "suggested") {
+      setParentDirectory(selected?.defaultProjectDirectory ?? "");
+    }
+  }, [locationSource, selected?.defaultProjectDirectory]);
+
   const canCreate = name.trim().length > 0 && parentDirectory.length > 0 && selected !== null && !busy;
 
   const chooseParent = async () => {
     try {
       const selectedPath = await selectWorkspaceParent();
-      if (selectedPath) setParentDirectory(selectedPath);
+      if (selectedPath) {
+        setParentDirectory(selectedPath);
+        setLocationSource("manual");
+      }
     } catch (cause) {
       pushToast({
         kind: "error",
@@ -92,7 +135,10 @@ export function NewProjectPage() {
     if (!selected) return;
     try {
       const selectedPath = await selectWorkspaceTemplate(selected.extension);
-      if (selectedPath) setTemplatePath(selectedPath);
+      if (selectedPath) {
+        setTemporaryTemplatePath(selectedPath);
+        setTemplateSelection("temporary");
+      }
     } catch (cause) {
       pushToast({
         kind: "error",
@@ -121,7 +167,7 @@ export function NewProjectPage() {
           ? "La plantilla se copió como proyecto inicial."
           : "Guarda el primer archivo del DAW dentro de Project Files.",
       });
-      if (selected.installed || templatePath) {
+      if (templatePath) {
         try {
           await openProject(project.id);
         } catch (cause) {
@@ -194,7 +240,6 @@ export function NewProjectPage() {
                   value={selectedValue}
                   onChange={(value) => {
                     setSelectedValue(value);
-                    setTemplatePath(null);
                   }}
                   options={installations.map((item) => ({
                     value: valueFor(item),
@@ -232,24 +277,52 @@ export function NewProjectPage() {
               </div>
             </Field>
 
-            <Field label="Plantilla del DAW" hint="Opcional. Se copia; el archivo original nunca se modifica.">
+            {selected?.defaultProjectDirectory ? (
+              <p className="-mt-3 text-[0.68rem] leading-5 text-stone-500">
+                {selected.daw === "Ableton Live" ? (
+                  <>Ubicación de Ableton detectada. Live permite guardar proyectos en cualquier carpeta; Chilli Flow creará aquí un workspace independiente y el archivo inicial irá dentro de <span className="text-stone-400">Project Files</span>.</>
+                ) : (
+                  <>Carpeta de proyectos de FL Studio detectada. El workspace se crea aquí; usa una plantilla para abrir el archivo inicial dentro de <span className="text-stone-400">Project Files</span>.</>
+                )}
+              </p>
+            ) : null}
+
+            <Field label="Plantilla inicial" hint="Se copia como un proyecto nuevo; el archivo original nunca se modifica.">
               <div className="flex gap-2">
-                <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-white/[0.08] bg-black/20 px-3 text-sm text-stone-500">
-                  <span className="truncate">{templatePath ? lastSegment(templatePath) : "Comenzar sin plantilla"}</span>
+                <div className="min-w-0 flex-1">
+                  <Select
+                    ariaLabel="Plantilla inicial del proyecto"
+                    disabled={!selected}
+                    value={templateSelection}
+                    onChange={setTemplateSelection}
+                    options={[
+                      { value: "none", label: "Sin plantilla · guardado manual" },
+                      ...availableTemplates.map((template) => ({
+                        value: "saved:" + template.id,
+                        label: template.name + (template.isDefault ? " · Predeterminada" : ""),
+                      })),
+                      ...(temporaryTemplatePath ? [{ value: "temporary", label: lastSegment(temporaryTemplatePath) + " · Sólo esta vez" }] : []),
+                    ]}
+                  />
                 </div>
                 <button type="button" onClick={() => void chooseTemplate()} disabled={!selected} className={secondaryButton}>
-                  <FileStack className="size-4" /> Elegir
+                  <FileStack className="size-4" /> Otro archivo
                 </button>
-                {templatePath ? (
-                  <button
-                    type="button"
-                    onClick={() => setTemplatePath(null)}
-                    className="h-11 rounded-xl px-3 text-xs text-stone-500 hover:bg-white/[0.04] hover:text-stone-200"
-                  >
-                    Quitar
-                  </button>
-                ) : null}
               </div>
+              {unavailableDefault ? (
+                <div className="mt-2 flex items-start gap-2 text-[0.68rem] leading-5 text-amber-300">
+                  <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                  La plantilla predeterminada “{unavailableDefault.name}” ya no está disponible.
+                </div>
+              ) : availableTemplates.length === 0 ? (
+                <p className="mt-2 text-[0.68rem] leading-5 text-stone-500">
+                  No hay plantillas guardadas para este DAW. Puedes usar un archivo una vez o <Link to="/settings" className="text-orange-300 hover:text-orange-200">configurarlas</Link>.
+                </p>
+              ) : (
+                <p className="mt-2 flex items-center gap-1.5 text-[0.68rem] leading-5 text-stone-500">
+                  <Settings2 className="size-3.5" /> {availableTemplates.length} {availableTemplates.length === 1 ? "plantilla disponible" : "plantillas disponibles"} en Configuración.
+                </p>
+              )}
             </Field>
           </fieldset>
 
@@ -260,10 +333,10 @@ export function NewProjectPage() {
             <button
               type="submit"
               disabled={!canCreate}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-stone-950 transition hover:bg-orange-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-orange-950 transition hover:bg-orange-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {busy ? <LoaderCircle className="size-4 animate-spin" /> : selected?.installed || templatePath ? <ExternalLink className="size-4" /> : <Sparkles className="size-4" />}
-              {busy ? "Creando workspace…" : selected?.installed || templatePath ? "Crear y abrir" : "Crear workspace"}
+              {busy ? <LoaderCircle className="size-4 animate-spin" /> : templatePath ? <ExternalLink className="size-4" /> : <Sparkles className="size-4" />}
+              {busy ? "Creando workspace…" : templatePath ? "Crear y abrir" : "Crear workspace"}
             </button>
           </div>
         </form>
@@ -333,7 +406,7 @@ function Field({
 }
 
 const inputClass = "h-11 w-full rounded-xl border border-white/[0.08] bg-black/20 px-3 text-sm text-stone-200 outline-none placeholder:text-stone-600 transition hover:border-orange-400/25 focus:border-orange-400/55 focus:ring-2 focus:ring-orange-400/10 disabled:opacity-40";
-const secondaryButton = "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-white/[0.08] px-3.5 text-xs text-stone-400 transition hover:border-orange-400/25 hover:bg-orange-400/[0.05] hover:text-orange-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-40";
+const secondaryButton = "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border border-white/[0.08] px-3.5 text-xs text-stone-400 transition hover:border-orange-400/25 hover:bg-white/[0.04] hover:text-orange-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-40";
 
 function valueFor(item: DawInstallation) {
   return item.daw + "|" + item.extension;
