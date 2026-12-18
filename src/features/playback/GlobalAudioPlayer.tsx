@@ -210,7 +210,7 @@ export function GlobalAudioPlayer() {
       <audio ref={comparisonBRef} crossOrigin="anonymous" src={isComparing ? comparisonBUrl ?? undefined : undefined} preload="metadata" aria-hidden />
 
       {state.isQueueOpen ? (
-        <aside className={["fixed right-3 z-40 flex max-h-[min(32rem,70vh)] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-white/[0.1] bg-[#1b1917] shadow-[0_8px_20px_rgba(0,0,0,0.45)] transition-[bottom] duration-200", spectrumOpen ? "bottom-[18.75rem]" : "bottom-[4.75rem]"].join(" ")} aria-label="Cola de reproducción">
+        <aside className={["fixed right-3 z-40 flex max-h-[min(32rem,70vh)] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl bg-[var(--app-popover)] shadow-[0_6px_8px_rgba(0,0,0,0.32)] transition-[bottom] duration-200", spectrumOpen ? "bottom-[18.75rem]" : "bottom-[4.75rem]"].join(" ")} aria-label="Cola de reproducción">
           <header className="flex h-12 items-center justify-between border-b border-white/[0.07] px-4">
             <div><p className="text-sm font-medium text-stone-200">Cola</p><p className="text-[0.62rem] text-stone-400">{state.queue.length} archivos</p></div>
             <div className="flex items-center gap-1">
@@ -245,7 +245,7 @@ export function GlobalAudioPlayer() {
         />
       ) : null}
 
-      <footer className="relative z-30 grid h-[4.75rem] shrink-0 grid-cols-[minmax(0,1fr)_minmax(18rem,2fr)_minmax(0,1fr)] items-center gap-4 border-t border-white/[0.07] bg-[color-mix(in_oklab,var(--app-sidebar)_92%,transparent)] px-4 backdrop-blur-xl">
+      <footer className="global-player fixed inset-x-0 bottom-0 z-30 grid h-[4.75rem] grid-cols-[minmax(0,1fr)_minmax(18rem,2fr)_minmax(0,1fr)] items-center gap-4 border-t border-white/[0.07] px-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-white/[0.06] text-orange-400 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)]"><Music2 className="size-4" /></span>
           <div className="min-w-0">

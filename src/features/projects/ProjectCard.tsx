@@ -54,7 +54,9 @@ export const ProjectCard = memo(function ProjectCard({
       ].join(" ")}
     >
       <div className="project-card__artwork relative overflow-hidden">
-        <ProjectArtwork projectId={project.id} coverPath={project.coverPath} daw={project.daw} name={project.displayName} />
+        <Link viewTransition to={"/projects/" + project.id} aria-label={"Abrir workspace de " + project.displayName} className="block">
+          <ProjectArtwork projectId={project.id} coverPath={project.coverPath} daw={project.daw} name={project.displayName} />
+        </Link>
         <div className="absolute left-3 top-3 flex gap-2">
           <span className="rounded-md bg-black/55 px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.08em] text-white/90 backdrop-blur-md">
             {project.extension}
@@ -74,7 +76,7 @@ export const ProjectCard = memo(function ProjectCard({
       <div className="p-4 pt-3.5">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <Link to={"/projects/" + project.id} className="block truncate text-[0.86rem] font-semibold text-white transition-colors hover:text-orange-300">{project.displayName}</Link>
+            <Link viewTransition to={"/projects/" + project.id} className="block truncate text-[0.86rem] font-semibold text-white transition-colors hover:text-orange-300">{project.displayName}</Link>
             <p
               className="mt-1 truncate text-[0.68rem] text-stone-400"
               title={project.originalName}

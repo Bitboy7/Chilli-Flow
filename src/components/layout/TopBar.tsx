@@ -38,7 +38,7 @@ function ViewButton({
       className={[
         "grid size-8 place-items-center rounded-[9px] transition duration-150",
         isActive
-          ? "bg-[#4a4a4e] text-white shadow-[0_1px_3px_rgb(0_0_0/0.35)]"
+          ? "bg-[var(--app-surface-raised)] text-[var(--app-ink)] shadow-[0_1px_3px_rgb(0_0_0/0.2)]"
           : "text-stone-400 hover:text-stone-100",
       ].join(" ")}
       aria-label={label}

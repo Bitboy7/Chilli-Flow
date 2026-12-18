@@ -8,6 +8,7 @@ import {
   LockKeyhole,
   Palette,
   Puzzle,
+  Sparkles,
   Star,
   Trash2,
 } from "lucide-react";
@@ -31,9 +32,21 @@ import {
 import { useToastStore } from "../stores/toast-store";
 import { useUiStore } from "../stores/ui-store";
 import { colorThemes } from "../theme/color-themes";
+import {
+  backgroundThemes,
+  playerMaterials,
+} from "../theme/appearance-themes";
 import type { ExtensionCatalogItem } from "../types/folders";
 import type { DawInstallation, DawTemplate } from "../types/projects";
 import { errorMessage } from "../utils/errors";
+
+type SettingsTab = "appearance" | "templates" | "library";
+
+const settingsTabs = [
+  { id: "appearance" as const, label: "Apariencia", icon: Palette },
+  { id: "templates" as const, label: "Plantillas", icon: FileStack },
+  { id: "library" as const, label: "Biblioteca", icon: Puzzle },
+];
 
 function ExtensionRow({
   item,
@@ -140,7 +153,7 @@ function ExtensionRow({
             type="button"
             disabled={isSaving}
             onClick={() => void handleRemove()}
-            className="grid size-7 place-items-center rounded-lg text-stone-600 hover:bg-red-400/10 hover:text-red-300 disabled:opacity-40"
+            className="grid size-7 place-items-center rounded-lg text-stone-400 hover:bg-white/[0.055] hover:text-red-300 disabled:opacity-40"
             aria-label="Eliminar extensión personalizada"
           >
             <Trash2 className="size-3.5" />
@@ -152,6 +165,7 @@ function ExtensionRow({
 }
 
 export function SettingsPage() {
+  const [activeTab, setActiveTab] = useState<SettingsTab>("appearance");
   const [catalog, setCatalog] = useState<ExtensionCatalogItem[]>([]);
   const [installations, setInstallations] = useState<DawInstallation[]>([]);
   const [templates, setTemplates] = useState<DawTemplate[]>([]);
@@ -168,6 +182,10 @@ export function SettingsPage() {
   const pushToast = useToastStore((state) => state.push);
   const colorTheme = useUiStore((state) => state.colorTheme);
   const setColorTheme = useUiStore((state) => state.setColorTheme);
+  const backgroundTheme = useUiStore((state) => state.backgroundTheme);
+  const setBackgroundTheme = useUiStore((state) => state.setBackgroundTheme);
+  const playerMaterial = useUiStore((state) => state.playerMaterial);
+  const setPlayerMaterial = useUiStore((state) => state.setPlayerMaterial);
 
   const load = useCallback(async () => {
     try {
@@ -314,29 +332,113 @@ export function SettingsPage() {
 
   const known = catalog.filter((item) => !item.isCustom);
   const custom = catalog.filter((item) => item.isCustom);
+  const selectTabFromKeyboard = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) => {
+    let nextIndex = currentIndex;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % settingsTabs.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + settingsTabs.length) % settingsTabs.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = settingsTabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextTab = settingsTabs[nextIndex];
+    setActiveTab(nextTab.id);
+    requestAnimationFrame(() => document.getElementById("settings-tab-" + nextTab.id)?.focus());
+  };
+  const surpriseAppearance = () => {
+    const nextAccent = randomDifferent(colorThemes, colorTheme);
+    const nextBackground = randomDifferent(backgroundThemes, backgroundTheme);
+    const nextPlayer = randomDifferent(playerMaterials, playerMaterial);
+    setColorTheme(nextAccent.id);
+    setBackgroundTheme(nextBackground.id);
+    setPlayerMaterial(nextPlayer.id);
+    pushToast({
+      kind: "success",
+      title: "Nueva atmósfera aplicada",
+      description: `${nextBackground.label} · ${nextAccent.label} · ${nextPlayer.label}`,
+    });
+  };
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-5 lg:p-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-7 lg:px-8 lg:pt-9">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight text-stone-100">
+        <h2 className="text-[1.7rem] font-bold tracking-[-0.025em] text-white">
           Configuración
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-400">
-          Personaliza la apariencia y define qué archivos reconoce Chilli Flow como proyectos.
+        <p className="mt-1.5 max-w-2xl text-[0.82rem] leading-5 text-stone-400">
+          Adapta el espacio creativo, tus plantillas y la forma en que Chilli Flow reconoce proyectos.
         </p>
       </header>
 
-      <section className="mt-6 border-y border-white/[0.07] py-5" aria-labelledby="color-theme-heading">
+      <div className="mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-[12px] bg-white/[0.045] p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)]" role="tablist" aria-label="Secciones de configuración">
+        {settingsTabs.map(({ id, label, icon: Icon }, index) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              id={"settings-tab-" + id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={"settings-panel-" + id}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => setActiveTab(id)}
+              onKeyDown={(event) => selectTabFromKeyboard(event, index)}
+              className={[
+                "inline-flex h-9 shrink-0 items-center gap-2 rounded-[9px] px-3.5 text-xs font-medium transition duration-150",
+                isActive
+                  ? "bg-white/[0.11] text-white shadow-[0_1px_3px_rgb(0_0_0/0.28)]"
+                  : "text-stone-400 hover:bg-white/[0.045] hover:text-stone-100",
+              ].join(" ")}
+            >
+              <Icon className={isActive ? "size-3.5 text-orange-400" : "size-3.5"} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {loadError && activeTab !== "appearance" ? (
+        <div className="mt-5 flex gap-3 rounded-xl border border-red-400/15 bg-red-400/[0.05] p-3" role="alert">
+          <CircleAlert className="size-4 shrink-0 text-red-300" />
+          <p className="text-xs text-red-100/80">{loadError}</p>
+        </div>
+      ) : null}
+
+      {activeTab === "appearance" ? (
+      <div
+        id="settings-panel-appearance"
+        role="tabpanel"
+        aria-labelledby="settings-tab-appearance"
+        className="mt-7 space-y-8"
+      >
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+        <p className="max-w-xl text-xs leading-5 text-stone-400">
+          Combina colores y materiales hasta encontrar un ambiente que acompañe tu sesión.
+        </p>
+        <button
+          type="button"
+          onClick={surpriseAppearance}
+          className="ios-control inline-flex h-9 items-center gap-2 rounded-[10px] px-3.5 text-xs font-medium text-stone-200"
+        >
+          <Sparkles className="size-3.5 text-orange-400" />
+          Sorpréndeme
+        </button>
+      </div>
+      <section aria-labelledby="color-theme-heading">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-400/[0.08] text-orange-300">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-white/[0.055] text-orange-400">
             <Palette className="size-4" />
           </span>
           <div>
-            <h3 id="color-theme-heading" className="text-sm font-medium text-stone-200">Tema de color</h3>
-            <p className="mt-1 text-xs leading-5 text-stone-400">Elige el acento de controles, estados activos y acciones principales. La preferencia se guarda en este equipo.</p>
+            <h3 id="color-theme-heading" className="text-sm font-semibold text-stone-100">Color de acento</h3>
+            <p className="mt-1 text-xs leading-5 text-stone-400">Define el color de acciones, selección y estados activos.</p>
           </div>
         </div>
-        <div role="radiogroup" aria-label="Tema de color de la aplicación" className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        <div role="radiogroup" aria-label="Color de acento de la aplicación" className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {colorThemes.map((theme) => {
             const isSelected = colorTheme === theme.id;
             return (
@@ -347,17 +449,17 @@ export function SettingsPage() {
                 aria-checked={isSelected}
                 onClick={() => setColorTheme(theme.id)}
                 className={[
-                  "relative min-h-24 rounded-xl border p-3 text-left transition",
+                  "relative min-h-24 rounded-[12px] p-3 text-left outline outline-1 transition duration-200",
                   isSelected
-                    ? "border-orange-400/45 bg-orange-400/[0.07] ring-1 ring-orange-400/15"
-                    : "border-white/[0.08] bg-white/[0.018] hover:border-white/[0.16] hover:bg-white/[0.035]",
+                    ? "bg-white/[0.075] outline-orange-400/55"
+                    : "bg-white/[0.025] outline-white/[0.065] hover:bg-white/[0.05] hover:outline-white/[0.14]",
                 ].join(" ")}
               >
                 <span className="flex items-center gap-1.5" aria-hidden="true">
                   {theme.swatches.map((color) => <span key={color} className="size-4 rounded-full ring-1 ring-white/10" style={{ backgroundColor: color }} />)}
                 </span>
                 <span className="mt-3 block text-xs font-medium text-stone-200">{theme.label}</span>
-                <span className="mt-1 block text-[0.68rem] leading-4 text-stone-500">{theme.description}</span>
+                <span className="mt-1 block text-[0.68rem] leading-4 text-stone-400">{theme.description}</span>
                 {isSelected ? <Check className="absolute right-3 top-3 size-4 text-orange-300" aria-hidden="true" /> : null}
               </button>
             );
@@ -365,14 +467,91 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="border-b border-white/[0.07] py-6" aria-labelledby="daw-templates-heading">
+      <section className="border-t border-white/[0.06] pt-7" aria-labelledby="background-theme-heading">
+        <div>
+          <h3 id="background-theme-heading" className="text-sm font-semibold text-stone-100">Atmósfera del estudio</h3>
+          <p className="mt-1 text-xs leading-5 text-stone-400">Cambia el fondo y las superficies sin alterar tu color de acento.</p>
+        </div>
+        <div role="radiogroup" aria-label="Color de fondo de la aplicación" className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {backgroundThemes.map((theme) => {
+            const isSelected = backgroundTheme === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => setBackgroundTheme(theme.id)}
+                className={[
+                  "relative min-h-24 rounded-[12px] p-3 text-left outline outline-1 transition duration-200",
+                  isSelected
+                    ? "bg-white/[0.075] outline-orange-400/55"
+                    : "bg-white/[0.025] outline-white/[0.065] hover:bg-white/[0.05] hover:outline-white/[0.14]",
+                ].join(" ")}
+              >
+                <span className="flex h-8 overflow-hidden rounded-[7px]" aria-hidden="true">
+                  {theme.swatches.map((color) => (
+                    <span key={color} className="flex-1" style={{ backgroundColor: color }} />
+                  ))}
+                </span>
+                <span className="mt-2.5 block text-xs font-medium text-stone-100">{theme.label}</span>
+                <span className="mt-1 block text-[0.68rem] text-stone-400">{theme.description}</span>
+                {isSelected ? <Check className="absolute right-3 top-3 size-4 text-orange-300" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.06] pt-7" aria-labelledby="player-material-heading">
+        <div>
+          <h3 id="player-material-heading" className="text-sm font-semibold text-stone-100">Material del reproductor</h3>
+          <p className="mt-1 text-xs leading-5 text-stone-400">Controla la transparencia y el blur del reproductor global.</p>
+        </div>
+        <div role="radiogroup" aria-label="Material visual del reproductor" className="mt-4 grid gap-2 md:grid-cols-3">
+          {playerMaterials.map((material) => {
+            const isSelected = playerMaterial === material.id;
+            return (
+              <button
+                key={material.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => setPlayerMaterial(material.id)}
+                className={[
+                  "relative rounded-[12px] p-3.5 text-left outline outline-1 transition duration-200",
+                  isSelected
+                    ? "bg-white/[0.075] outline-orange-400/55"
+                    : "bg-white/[0.025] outline-white/[0.065] hover:bg-white/[0.05] hover:outline-white/[0.14]",
+                ].join(" ")}
+              >
+                <span className="player-material-preview" data-material={material.id} aria-hidden="true">
+                  <span className="player-material-preview__surface">
+                    <span className="size-3.5 rounded-full bg-orange-500" />
+                    <span className="h-1 flex-1 rounded-full bg-white/35" />
+                    <span className="size-2 rounded-full bg-white/80" />
+                  </span>
+                </span>
+                <span className="mt-3 block text-xs font-medium text-stone-100">{material.label}</span>
+                <span className="mt-1 block text-[0.68rem] leading-4 text-stone-400">{material.description}</span>
+                {isSelected ? <Check className="absolute right-3 top-3 size-4 text-orange-300" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      </div>
+      ) : null}
+
+      {activeTab === "templates" ? (
+      <section id="settings-panel-templates" role="tabpanel" aria-labelledby="settings-tab-templates" className="mt-7" aria-describedby="daw-templates-description">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-400/[0.08] text-orange-300">
             <FileStack className="size-4" />
           </span>
           <div>
             <h3 id="daw-templates-heading" className="text-sm font-medium text-stone-200">Plantillas de inicio</h3>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-stone-400">
+            <p id="daw-templates-description" className="mt-1 max-w-2xl text-xs leading-5 text-stone-400">
               Guarda varias sesiones base por DAW. La predeterminada se seleccionará sola y se copiará con el nombre del nuevo workspace.
             </p>
           </div>
@@ -488,7 +667,7 @@ export function SettingsPage() {
                     type="button"
                     disabled={templateActionId !== null}
                     onClick={() => void deleteTemplate(template)}
-                    className="grid size-9 place-items-center rounded-lg text-stone-500 transition hover:bg-red-400/10 hover:text-red-300 disabled:opacity-40"
+                    className="grid size-9 place-items-center rounded-lg text-stone-400 transition hover:bg-white/[0.055] hover:text-red-300 disabled:opacity-40"
                     aria-label={"Eliminar plantilla " + template.name}
                   >
                     <Trash2 className="size-4" />
@@ -499,8 +678,11 @@ export function SettingsPage() {
           </div>
         )}
       </section>
+      ) : null}
 
-      <div className="mt-6">
+      {activeTab === "library" ? (
+      <div id="settings-panel-library" role="tabpanel" aria-labelledby="settings-tab-library" className="mt-7">
+      <div>
         <h3 className="text-base font-medium text-stone-200">Extensiones de proyectos</h3>
         <p className="mt-1 text-xs leading-5 text-stone-400">Amplía el catálogo sin modificar el código. Los cambios se aplican en el siguiente escaneo.</p>
       </div>
@@ -558,13 +740,6 @@ export function SettingsPage() {
         </p>
       </form>
 
-      {loadError ? (
-        <div className="mt-5 flex gap-3 rounded-xl border border-red-400/15 bg-red-400/[0.05] p-3">
-          <CircleAlert className="size-4 shrink-0 text-red-300" />
-          <p className="text-xs text-red-100/70">{loadError}</p>
-        </div>
-      ) : null}
-
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-stone-600">
           <LoaderCircle className="size-4 animate-spin" />
@@ -614,6 +789,8 @@ export function SettingsPage() {
           </section>
         </div>
       )}
+      </div>
+      ) : null}
     </div>
   );
 }
@@ -630,4 +807,9 @@ function fileStem(path: string) {
   const fileName = lastSegment(path);
   const extensionIndex = fileName.lastIndexOf(".");
   return extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+}
+
+function randomDifferent<Item extends { id: string }>(items: Item[], currentId: string): Item {
+  const alternatives = items.filter((item) => item.id !== currentId);
+  return alternatives[Math.floor(Math.random() * alternatives.length)] ?? items[0];
 }

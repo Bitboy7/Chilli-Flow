@@ -116,7 +116,7 @@ export function Select({
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-[12px] bg-[#28282b] p-1.5 shadow-[0_6px_8px_rgba(0,0,0,0.42)]">
+        <div className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 overflow-hidden rounded-[12px] bg-[var(--app-popover)] p-1.5 shadow-[0_6px_8px_rgba(0,0,0,0.3)]">
           {searchable ? (
             <div className="relative mb-1.5">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-stone-400" />
