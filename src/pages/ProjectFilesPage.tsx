@@ -112,7 +112,6 @@ export function ProjectFilesPage() {
       return left.label.localeCompare(right.label, "es");
     });
   }, [files]);
-  const selectedPreview = files.find((file) => file.id === previewId) ?? null;
   const playbackContext = useMemo(
     () => audioFiles.map((file) => playableTrack(project, file)),
     [audioFiles, project],
@@ -242,26 +241,6 @@ export function ProjectFilesPage() {
       </header>
 
       <section className="mt-6">
-        <div className="mb-2 flex items-center justify-between gap-4">
-          <h2 className="text-sm font-medium text-stone-300">Preview principal</h2>
-          <select aria-label="Preview principal del proyecto" value={previewId ?? ""} disabled={busy} onChange={(event) => void choosePreview(event.currentTarget.value)} className="h-11 max-w-64 rounded-xl border border-white/[0.08] bg-[#1b1917] px-3 text-xs text-stone-300 outline-none focus-visible:border-orange-400/40 focus-visible:ring-2 focus-visible:ring-orange-400/20">
-            <option value="">Sin preview principal</option>
-            {audioFiles.map((file) => <option key={file.id} value={file.id}>{file.fileName}</option>)}
-          </select>
-        </div>
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.018] px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm text-stone-300">{selectedPreview?.fileName ?? "No hay preview seleccionado"}</p>
-            <p className="mt-1 text-xs text-stone-500">Solo puede haber uno. La reproducción continúa mientras navegas por Chilli Flow.</p>
-          </div>
-          <button type="button" disabled={!selectedPreview || busy} onClick={() => selectedPreview && playTrack(playableTrack(project, selectedPreview), playbackContext)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-orange-500 px-3.5 text-xs font-semibold text-stone-950 hover:bg-orange-400 disabled:opacity-35">
-            <Play className="size-3.5 fill-current" /> Reproducir
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-stone-500">WAV, MP3, FLAC y OGG pueden reproducirse y analizarse sin conversión.</p>
-      </section>
-
-      <section className="mt-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-medium text-stone-300"><Files className="size-4 text-orange-300" /> Archivos del proyecto</h2>
@@ -274,10 +253,10 @@ export function ProjectFilesPage() {
             <button type="button" disabled={isSyncing || busy} onClick={() => void synchronize(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] px-3.5 text-xs text-stone-300 hover:bg-white/[0.04] disabled:opacity-40">
               <RefreshCw className={`size-4 ${isSyncing ? "animate-spin text-orange-300" : ""}`} /> Actualizar
             </button>
-            <select value={category} onChange={(event) => setCategory(event.currentTarget.value as ProjectFileCategory)} disabled={busy} className="h-11 rounded-xl border border-white/[0.08] bg-[#1b1917] px-3 text-xs text-stone-300 outline-none">
+            <select value={category} onChange={(event) => setCategory(event.currentTarget.value as ProjectFileCategory)} disabled={busy} className="h-11 rounded-xl border border-white/[0.08] bg-[var(--app-field)] px-3 text-xs text-stone-300 outline-none">
               {categories.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
-            <button type="button" disabled={busy} onClick={() => void addFiles()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-stone-950 hover:bg-orange-400 disabled:opacity-40">
+            <button type="button" disabled={busy} onClick={() => void addFiles()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-[#1b0c02] hover:bg-orange-400 disabled:opacity-40">
               {busy ? <LoaderCircle className="size-4 animate-spin" /> : <FilePlus2 className="size-4" />} Agregar archivos
             </button>
           </div>
@@ -330,25 +309,35 @@ export function ProjectFilesPage() {
                         </div>
                         {canPlay && track ? (
                           <>
-                            <button type="button" onClick={() => playTrack(track, playbackContext)} title="Reproducir" className="grid size-11 place-items-center rounded-lg text-stone-500 hover:bg-orange-400/10 hover:text-orange-300"><Play className="size-3.5 fill-current" /></button>
+                            <button type="button" onClick={() => playTrack(track, playbackContext)} title="Reproducir" className="grid size-11 place-items-center rounded-lg text-stone-400 hover:bg-white/5 hover:text-orange-300"><Play className="size-3.5 fill-current" /></button>
                             <button type="button" onClick={() => addToQueue(track)} title="Añadir a la cola" className="grid size-11 place-items-center rounded-lg text-stone-500 hover:bg-white/5 hover:text-stone-200"><ListPlus className="size-4" /></button>
-                            <button type="button" disabled={busy} onClick={() => void choosePreview(isPrimaryPreview ? "" : String(file.id))} title={isPrimaryPreview ? "Quitar preview principal" : "Usar como preview principal"} aria-label={(isPrimaryPreview ? "Quitar " : "Usar ") + file.fileName + " como preview principal"} aria-pressed={isPrimaryPreview} className={["grid size-11 place-items-center rounded-lg transition disabled:opacity-35", isPrimaryPreview ? "bg-orange-400/10 text-orange-300" : "text-stone-500 hover:bg-white/5 hover:text-stone-200"].join(" ") + " focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"}>
+                            <button type="button" disabled={busy} onClick={() => void choosePreview(isPrimaryPreview ? "" : String(file.id))} title={isPrimaryPreview ? "Quitar preview principal" : "Usar como preview principal"} aria-label={(isPrimaryPreview ? "Quitar " : "Usar ") + file.fileName + " como preview principal"} aria-pressed={isPrimaryPreview} className={[
+                              "grid size-11 place-items-center rounded-lg transition disabled:opacity-35",
+                              isPrimaryPreview
+                                ? "bg-orange-400/10 text-orange-300"
+                                : "text-stone-400 hover:bg-white/5 hover:text-stone-200",
+                            ].join(" ") + " focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"}>
                               {isPrimaryPreview ? <CircleCheck className="size-4" /> : <Circle className="size-4" />}
                             </button>
-                            <button type="button" disabled={analyzingId !== null} onClick={() => void analyze(file)} title="Analizar audio" aria-label={`Analizar ${file.fileName}`} aria-expanded={activeAnalysisId === file.id} aria-controls={`audio-analysis-${file.id}`} className={["grid size-11 place-items-center rounded-lg transition disabled:opacity-35", activeAnalysisId === file.id ? "bg-orange-400/10 text-orange-300" : "text-stone-500 hover:bg-white/5 hover:text-stone-200"].join(" ") + " focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"}>
+                            <button type="button" disabled={analyzingId !== null} onClick={() => void analyze(file)} title="Analizar audio" aria-label={`Analizar ${file.fileName}`} aria-expanded={activeAnalysisId === file.id} aria-controls={`audio-analysis-${file.id}`} className={[
+                              "grid size-11 place-items-center rounded-lg transition disabled:opacity-35",
+                              activeAnalysisId === file.id
+                                ? "bg-orange-400/10 text-orange-300"
+                                : "text-stone-400 hover:bg-white/5 hover:text-stone-200",
+                            ].join(" ") + " focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"}>
                               {analyzingId === file.id ? <LoaderCircle className="size-4 animate-spin text-orange-300" /> : <Activity className="size-4" />}
                             </button>
                             <div className="flex overflow-hidden rounded-lg border border-white/[0.07]" aria-label={`Asignar ${file.fileName} a comparación`}>
-                              {(["a", "b"] as const).map((deck) => <button key={deck} type="button" onClick={() => setComparisonTrack(deck, track, analyses[file.id]?.integratedLufs ?? null)} title={`Usar como pista ${deck.toUpperCase()}`} className="grid h-11 w-9 place-items-center text-[0.7rem] font-semibold uppercase text-stone-500 hover:bg-orange-400/10 hover:text-orange-200">{deck}</button>)}
+                              {(["a", "b"] as const).map((deck) => <button key={deck} type="button" onClick={() => setComparisonTrack(deck, track, analyses[file.id]?.integratedLufs ?? null)} title={`Usar como pista ${deck.toUpperCase()}`} className="grid h-11 w-9 place-items-center text-[0.7rem] font-semibold uppercase text-stone-400 hover:bg-white/5 hover:text-orange-200">{deck}</button>)}
                             </div>
                           </>
                         ) : null}
-                        <select value={file.category} disabled={busy} onChange={(event) => void reclassify(file, event.currentTarget.value as ProjectFileCategory)} aria-label={`Categoría de ${file.fileName}`} className="h-11 rounded-lg border border-white/[0.07] bg-[#1b1917] px-2 text-[0.7rem] text-stone-400 outline-none">
+                        <select value={file.category} disabled={busy} onChange={(event) => void reclassify(file, event.currentTarget.value as ProjectFileCategory)} aria-label={`Categoría de ${file.fileName}`} className="h-11 rounded-lg border border-white/[0.07] bg-[var(--app-field)] px-2 text-[0.7rem] text-stone-400 outline-none">
                           {file.category === "preview" ? <option value="preview">Sin clasificar (antes Preview)</option> : null}
                           {categories.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                         </select>
                         <button type="button" disabled={file.isMissing || busy} onClick={() => void open(file)} title="Abrir archivo" className="grid size-11 place-items-center rounded-lg text-stone-600 hover:bg-white/5 hover:text-stone-300 disabled:opacity-30"><ExternalLink className="size-4" /></button>
-                        <button type="button" disabled={busy} onClick={() => void remove(file)} title={file.origin === "discovered" ? "Ocultar archivo" : "Quitar asociación"} className="grid size-11 place-items-center rounded-lg text-stone-600 hover:bg-red-400/10 hover:text-red-300 disabled:opacity-30">
+                        <button type="button" disabled={busy} onClick={() => void remove(file)} title={file.origin === "discovered" ? "Ocultar archivo" : "Quitar asociación"} className="grid size-11 place-items-center rounded-lg text-stone-400 hover:bg-white/5 hover:text-red-300 disabled:opacity-30">
                           {file.origin === "discovered" ? <EyeOff className="size-4" /> : <Trash2 className="size-4" />}
                         </button>
                         {activeAnalysisId === file.id ? (
@@ -395,7 +384,7 @@ export function ProjectFilesPage() {
             </ul>
             <div className="flex justify-end gap-2 border-t border-white/[0.06] p-3">
               <button type="button" disabled={folderBusy} onClick={() => setFolderPlan(null)} className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-xs text-stone-500 hover:bg-white/[0.04] hover:text-stone-300"><X className="size-3.5" /> Cancelar</button>
-              <button type="button" disabled={folderBusy} onClick={() => void applyFolders()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-stone-950 hover:bg-orange-400 disabled:opacity-40">
+              <button type="button" disabled={folderBusy} onClick={() => void applyFolders()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-[#1b0c02] hover:bg-orange-400 disabled:opacity-40">
                 {folderBusy ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />} {folderActionLabel(folderPlan)}
               </button>
             </div>
@@ -539,7 +528,7 @@ function AudioAnalysisError({
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="h-11 rounded-xl px-4 text-xs text-stone-300 hover:bg-white/[0.05]">Cerrar</button>
-          <button type="button" onClick={onRetry} className="h-11 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-stone-950 hover:bg-orange-400">Reintentar</button>
+          <button type="button" onClick={onRetry} className="h-11 rounded-xl bg-orange-500 px-4 text-xs font-semibold text-[#1b0c02] hover:bg-orange-400">Reintentar</button>
         </div>
       </div>
     </section>

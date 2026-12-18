@@ -1,19 +1,67 @@
-import { CircleAlert, ExternalLink, FolderOpen, LocateFixed, Star, Tags } from "lucide-react";
-import { useState } from "react";
+import { AudioWaveform, CircleAlert, ExternalLink, FolderOpen, LocateFixed, Play, Star, Tags } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 
 import {
-  openProject, openProjectAssetFolder, openProjectFolder, revealProject,
+  listProjectFiles, openProject, openProjectAssetFolder, openProjectFolder, playableTrack, revealProject, setProjectPreview,
 } from "../services/project-service";
+import { usePlaybackStore } from "../stores/playback-store";
 import { useToastStore } from "../stores/toast-store";
+import type { ProjectFile } from "../types/projects";
 import { formatDate } from "../utils/dates";
 import { errorMessage } from "../utils/errors";
 import type { ProjectWorkspaceContext } from "./ProjectWorkspacePage";
 
+const playableAudioTypes = new Set(["wav", "mp3", "flac", "ogg"]);
+
 export function ProjectDetailPage() {
-  const { project } = useOutletContext<ProjectWorkspaceContext>();
+  const { project, setProject } = useOutletContext<ProjectWorkspaceContext>();
   const [busy, setBusy] = useState<string | null>(null);
+  const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(true);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const pushToast = useToastStore((state) => state.push);
+  const playTrack = usePlaybackStore((state) => state.playTrack);
+
+  useEffect(() => {
+    let active = true;
+    setPreviewLoading(true);
+    void listProjectFiles(project.id)
+      .then((files) => {
+        if (active) setProjectFiles(files);
+      })
+      .catch(() => {
+        if (active) setProjectFiles([]);
+      })
+      .finally(() => {
+        if (active) setPreviewLoading(false);
+      });
+    return () => { active = false; };
+  }, [project.id, project.previewPath]);
+
+  const playableFiles = useMemo(
+    () => projectFiles.filter((file) => playableAudioTypes.has(file.fileType.toLowerCase()) && !file.isMissing),
+    [projectFiles],
+  );
+  const primaryPreview = useMemo(
+    () => playableFiles.find((file) => file.filePath === project.previewPath) ?? null,
+    [playableFiles, project.previewPath],
+  );
+
+  const choosePreview = async (value: string) => {
+    const fileId = value ? Number(value) : null;
+    setPreviewBusy(true);
+    try {
+      await setProjectPreview(project.id, fileId);
+      const previewPath = projectFiles.find((file) => file.id === fileId)?.filePath ?? null;
+      setProject((current) => current ? { ...current, previewPath } : current);
+      pushToast({ kind: "success", title: fileId ? "Preview principal actualizado" : "Preview principal desactivado" });
+    } catch (cause) {
+      pushToast({ kind: "error", title: "No se pudo cambiar el preview principal", description: errorMessage(cause) });
+    } finally {
+      setPreviewBusy(false);
+    }
+  };
 
   const runAction = async (name: string, action: () => Promise<void>) => {
     setBusy(name);
@@ -30,6 +78,43 @@ export function ProjectDetailPage() {
           <CircleAlert className="size-4 shrink-0" />El archivo físico no fue encontrado. Las acciones del sistema están deshabilitadas.
         </div>
       ) : null}
+
+      <section aria-labelledby="project-preview-heading" className="mb-4 flex flex-wrap items-center gap-4 border-b border-white/[0.07] pb-4">
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-orange-400/10 text-orange-300">
+          <AudioWaveform className="size-5" />
+        </div>
+        <div className="min-w-48 flex-1">
+          <h2 id="project-preview-heading" className="text-sm font-medium text-stone-300">Preview principal</h2>
+          <p className={["mt-1 truncate text-sm", previewLoading ? "animate-pulse text-stone-500" : "text-stone-200"].join(" ")}>
+            {previewLoading ? "Cargando preview…" : primaryPreview?.fileName ?? "No hay preview principal seleccionado"}
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            {primaryPreview ? "Se reproducirá en el reproductor global mientras navegas." : "Elige una mezcla o master desde Audio y archivos."}
+          </p>
+        </div>
+        <div className="ml-auto flex w-full gap-2 sm:w-auto">
+          <select
+            aria-label="Preview principal del proyecto"
+            value={primaryPreview?.id ?? ""}
+            disabled={previewLoading || previewBusy}
+            onChange={(event) => void choosePreview(event.currentTarget.value)}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[var(--app-field)] px-3 text-xs text-stone-300 outline-none focus-visible:border-orange-400/40 focus-visible:ring-2 focus-visible:ring-orange-400/20 sm:w-56"
+          >
+            <option value="">Sin preview principal</option>
+            {playableFiles.map((file) => <option key={file.id} value={file.id}>{file.fileName}</option>)}
+          </select>
+          <button
+            type="button"
+            aria-label={primaryPreview ? `Reproducir ${primaryPreview.fileName}` : "No hay preview para reproducir"}
+            title={primaryPreview ? "Reproducir preview" : "Selecciona un preview"}
+            disabled={!primaryPreview || previewLoading || previewBusy}
+            onClick={() => primaryPreview && playTrack(playableTrack(project, primaryPreview), playableFiles.map((file) => playableTrack(project, file)))}
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-[#1b0c02] hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <Play className="size-4 translate-x-px fill-current" />
+          </button>
+        </div>
+      </section>
 
       <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.018] sm:grid-cols-4">
         <Metric label="BPM" value={project.bpm?.toString() ?? "—"} />

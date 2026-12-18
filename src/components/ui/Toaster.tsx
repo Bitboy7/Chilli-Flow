@@ -27,7 +27,7 @@ function Toast({ message }: { message: ToastMessage }) {
   }, [message.id, remove]);
 
   return (
-    <article className="flex w-[22rem] max-w-[calc(100vw-2rem)] gap-3 rounded-2xl border border-white/10 bg-[#24211e]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur-xl">
+    <article className="flex w-[22rem] max-w-[calc(100vw-2rem)] gap-3 rounded-[14px] bg-[var(--app-popover)] p-4 shadow-[0_6px_8px_rgb(0_0_0/0.28)]">
       <Icon
         className={[
           "mt-0.5 size-4 shrink-0",

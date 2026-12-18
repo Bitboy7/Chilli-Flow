@@ -36,7 +36,7 @@ export function ProjectTable({ projects }: { projects: ProjectListItem[] }) {
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Link to={"/projects/" + project.id} className="max-w-64 truncate text-sm font-medium text-stone-200 hover:text-orange-300">{project.displayName}</Link>
+                      <Link viewTransition to={"/projects/" + project.id} className="max-w-64 truncate text-sm font-medium text-stone-200 hover:text-orange-300">{project.displayName}</Link>
                       {project.isFavorite ? (
                         <Heart className="size-3 fill-red-400 text-red-400" />
                       ) : null}

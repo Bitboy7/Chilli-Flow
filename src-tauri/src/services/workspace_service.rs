@@ -10,9 +10,11 @@ use walkdir::WalkDir;
 
 use crate::{
     errors::{AppError, AppResult},
-    models::{CreateWorkspaceInput, DawInstallation, ProjectDetail},
+    models::{
+        AddDawTemplateInput, CreateWorkspaceInput, DawInstallation, DawTemplate, ProjectDetail,
+    },
     platform,
-    repositories::{ProjectDetailRepository, WatchedFolderRepository},
+    repositories::{DawTemplateRepository, ProjectDetailRepository, WatchedFolderRepository},
     scanner::{normalize_extension, KNOWN_DAWS},
     state::AppState,
 };
@@ -30,9 +32,64 @@ impl WorkspaceService {
                     extension: definition.extension.to_string(),
                     installed: executable.is_some(),
                     executable_path: executable.map(|path| path.to_string_lossy().into_owned()),
+                    default_project_directory: default_project_directory(definition.daw_name),
                 }
             })
             .collect()
+    }
+
+    pub fn templates(state: &AppState) -> AppResult<Vec<DawTemplate>> {
+        let connection = state.database().connection()?;
+        DawTemplateRepository::list(&connection)
+    }
+
+    pub fn add_template(state: &AppState, input: AddDawTemplateInput) -> AppResult<DawTemplate> {
+        let name = validate_template_name(&input.name)?;
+        let extension = normalize_extension(&input.extension).ok_or(AppError::InvalidExtension)?;
+        let definition = KNOWN_DAWS
+            .iter()
+            .find(|item| {
+                item.extension == extension && item.daw_name.eq_ignore_ascii_case(input.daw.trim())
+            })
+            .ok_or_else(|| {
+                AppError::InvalidProject("El DAW seleccionado no coincide con la extensión".into())
+            })?;
+        let template =
+            dunce::canonicalize(input.file_path.trim()).map_err(AppError::FileOperation)?;
+        if !template.is_file() {
+            return Err(AppError::InvalidProject(
+                "El archivo de plantilla seleccionado ya no existe".into(),
+            ));
+        }
+        let template_extension = template
+            .extension()
+            .and_then(|value| value.to_str())
+            .and_then(normalize_extension)
+            .ok_or(AppError::InvalidExtension)?;
+        if template_extension != extension {
+            return Err(AppError::InvalidProject(format!(
+                "La plantilla debe usar la extensión {extension}"
+            )));
+        }
+
+        let mut connection = state.database().connection()?;
+        DawTemplateRepository::add(
+            &mut connection,
+            name,
+            definition.daw_name,
+            &extension,
+            &template.to_string_lossy(),
+        )
+    }
+
+    pub fn set_default_template(state: &AppState, id: i64) -> AppResult<()> {
+        let mut connection = state.database().connection()?;
+        DawTemplateRepository::set_default(&mut connection, id)
+    }
+
+    pub fn remove_template(state: &AppState, id: i64) -> AppResult<()> {
+        let mut connection = state.database().connection()?;
+        DawTemplateRepository::remove(&mut connection, id)
     }
 
     pub fn create(state: &AppState, input: CreateWorkspaceInput) -> AppResult<ProjectDetail> {
@@ -147,6 +204,26 @@ impl WorkspaceService {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn default_project_directory(daw: &str) -> Option<String> {
+    let roots = windows_user_roots();
+    let relative_parts: &[&[&str]] = match daw {
+        // Live Sets can be saved anywhere. The Ableton content root is a safe,
+        // familiar parent in which Chilli Flow can create an independent workspace.
+        "Ableton Live" => &[&["Ableton"]],
+        "FL Studio" => &[&["Image-Line", "FL Studio", "Projects"]],
+        _ => return None,
+    };
+
+    find_existing_documents_directory(&roots, relative_parts)
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn default_project_directory(_daw: &str) -> Option<String> {
+    None
+}
+
 fn prepare_workspace(
     root: &Path,
     name: &str,
@@ -233,6 +310,17 @@ fn validate_name(value: &str) -> AppResult<&str> {
     }
 }
 
+fn validate_template_name(value: &str) -> AppResult<&str> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > 80 {
+        Err(AppError::InvalidProject(
+            "El nombre de la plantilla debe tener entre 1 y 80 caracteres".into(),
+        ))
+    } else {
+        Ok(value)
+    }
+}
+
 fn cleanup_created_root(root: &Path, expected_parent: &Path) {
     if root.parent() == Some(expected_parent) && root.exists() {
         let _ = fs::remove_dir_all(root);
@@ -241,14 +329,24 @@ fn cleanup_created_root(root: &Path, expected_parent: &Path) {
 
 #[cfg(target_os = "windows")]
 fn detect_executable(daw: &str) -> Option<PathBuf> {
-    let program_files = [
+    // Ableton installs to ProgramData by default. Keep the other roots for DAWs
+    // that use machine-wide or per-user application directories.
+    let application_roots = [
+        env::var_os("ProgramData"),
         env::var_os("ProgramFiles"),
         env::var_os("ProgramFiles(x86)"),
+        env::var_os("LOCALAPPDATA"),
     ]
     .into_iter()
     .flatten()
     .map(PathBuf::from)
     .collect::<Vec<_>>();
+
+    detect_executable_in_roots(daw, &application_roots)
+}
+
+#[cfg(target_os = "windows")]
+fn detect_executable_in_roots(daw: &str, application_roots: &[PathBuf]) -> Option<PathBuf> {
     let (vendors, matcher): (&[&str], fn(&str) -> bool) = match daw {
         "FL Studio" => (&["Image-Line"], |name| name == "fl64.exe"),
         "Ableton Live" => (&["Ableton"], |name| {
@@ -266,11 +364,46 @@ fn detect_executable(daw: &str) -> Option<PathBuf> {
         _ => return None,
     };
 
-    for base in &program_files {
+    for base in application_roots {
         for vendor in vendors {
             let root = base.join(vendor);
             if let Some(found) = find_executable(&root, matcher) {
                 return Some(found);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn windows_user_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for variable in ["OneDriveConsumer", "OneDrive", "USERPROFILE"] {
+        if let Some(value) = env::var_os(variable) {
+            let root = PathBuf::from(value);
+            if !roots.contains(&root) {
+                roots.push(root);
+            }
+        }
+    }
+    roots
+}
+
+#[cfg(target_os = "windows")]
+fn find_existing_documents_directory(
+    roots: &[PathBuf],
+    relative_parts: &[&[&str]],
+) -> Option<PathBuf> {
+    for root in roots {
+        for documents in ["Documents", "Documentos"] {
+            for parts in relative_parts {
+                let mut path = root.join(documents);
+                for part in *parts {
+                    path.push(part);
+                }
+                if path.is_dir() {
+                    return Some(path);
+                }
             }
         }
     }
@@ -336,6 +469,13 @@ mod tests {
     }
 
     #[test]
+    fn validates_template_display_names() {
+        assert!(validate_template_name("Minimal").is_ok());
+        assert!(validate_template_name("   ").is_err());
+        assert!(validate_template_name(&"x".repeat(81)).is_err());
+    }
+
+    #[test]
     fn creates_neutral_structure_without_faking_a_daw_file() {
         let parent = tempfile::tempdir().expect("parent");
         let root = parent.path().join("Demo");
@@ -363,5 +503,38 @@ mod tests {
         assert_eq!(name, "Demo.flp");
         assert_eq!(kind, "managed");
         assert_eq!(fs::read(path).expect("copied"), b"template");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn finds_ableton_content_root_in_localized_onedrive_documents() {
+        let one_drive = tempfile::tempdir().expect("onedrive");
+        let ableton = one_drive.path().join("Documentos").join("Ableton");
+        fs::create_dir_all(&ableton).expect("ableton directory");
+
+        let found =
+            find_existing_documents_directory(&[one_drive.path().to_path_buf()], &[&["Ableton"]]);
+
+        assert_eq!(found.as_deref(), Some(ableton.as_path()));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn finds_ableton_in_its_default_program_data_layout() {
+        let program_data = tempfile::tempdir().expect("program data");
+        let executable = program_data
+            .path()
+            .join("Ableton")
+            .join("Live 12 Lite")
+            .join("Program")
+            .join("Ableton Live 12 Lite.exe");
+        fs::create_dir_all(executable.parent().expect("program directory"))
+            .expect("program directory");
+        fs::write(&executable, b"executable").expect("executable");
+
+        let found =
+            detect_executable_in_roots("Ableton Live", &[program_data.path().to_path_buf()]);
+
+        assert_eq!(found.as_deref(), Some(executable.as_path()));
     }
 }

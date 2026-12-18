@@ -59,7 +59,7 @@ Nombre del proyecto/
 └── Project Info.json
 ```
 
-Chilli Flow nunca fabrica una sesión propietaria. Con una plantilla compatible, copia el proyecto real dentro de `Project Files`; sin plantilla, el workspace espera el primer guardado desde el DAW seleccionado y vincula esa sesión durante el siguiente escaneo de biblioteca.
+Chilli Flow nunca fabrica una sesión propietaria. En **Configuración → Plantillas de inicio** se pueden registrar varias sesiones base para cada DAW y elegir una predeterminada. Al crear un workspace, la plantilla elegida se copia con el nombre del proyecto dentro de `Project Files` y se abre desde allí; el archivo original nunca se modifica. Sin plantilla, el workspace espera el primer guardado desde el DAW seleccionado y vincula esa sesión durante el siguiente escaneo de biblioteca.
 
 Los proyectos existentes también pueden previsualizar una raíz individual y una propuesta adaptada al DAW. Si el archivo está suelto, el usuario elige entre **copiar y organizar** (recomendado), **mover y organizar** o **crear solo la estructura**. La propuesta muestra origen, destino, carpetas y riesgos antes de confirmar. Una copia conserva el original como versión confirmada; un movimiento mantiene la identidad y los metadatos del proyecto. Si el proyecto ya tiene una raíz dedicada, Chilli Flow la reutiliza sin crear una carpeta anidada.
 

@@ -1,4 +1,14 @@
-export type ColorThemeId = "chilli" | "crimson" | "lime" | "ocean" | "violet";
+export type ColorThemeId =
+  | "chilli"
+  | "crimson"
+  | "amber"
+  | "lime"
+  | "emerald"
+  | "ocean"
+  | "cobalt"
+  | "violet"
+  | "magenta"
+  | "mono";
 
 export type ColorTheme = {
   id: ColorThemeId;
@@ -21,10 +31,22 @@ export const colorThemes: ColorTheme[] = [
     swatches: ["#fca5a5", "#ef4444", "#7f1d1d"],
   },
   {
+    id: "amber",
+    label: "Amber",
+    description: "Dorado cálido y rítmico",
+    swatches: ["#fde68a", "#f59e0b", "#78350f"],
+  },
+  {
     id: "lime",
     label: "Lime",
     description: "Verde eléctrico de estudio",
     swatches: ["#d9f99d", "#84cc16", "#365314"],
+  },
+  {
+    id: "emerald",
+    label: "Emerald",
+    description: "Verde limpio y profundo",
+    swatches: ["#a7f3d0", "#10b981", "#064e3b"],
   },
   {
     id: "ocean",
@@ -33,10 +55,28 @@ export const colorThemes: ColorTheme[] = [
     swatches: ["#bae6fd", "#0ea5e9", "#0c4a6e"],
   },
   {
+    id: "cobalt",
+    label: "Cobalt",
+    description: "Azul eléctrico de escenario",
+    swatches: ["#bfdbfe", "#3b82f6", "#1e3a8a"],
+  },
+  {
     id: "violet",
     label: "Violet",
     description: "Violeta creativo y sobrio",
     swatches: ["#ddd6fe", "#8b5cf6", "#4c1d95"],
+  },
+  {
+    id: "magenta",
+    label: "Magenta",
+    description: "Rosa intenso y expresivo",
+    swatches: ["#fbcfe8", "#ec4899", "#831843"],
+  },
+  {
+    id: "mono",
+    label: "Mono",
+    description: "Blanco gráfico y sobrio",
+    swatches: ["#fafafa", "#d4d4d8", "#52525b"],
   },
 ];
 

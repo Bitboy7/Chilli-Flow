@@ -14,6 +14,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (9, include_str!("migrations/0009_universal_handoff.sql")),
         (10, include_str!("migrations/0010_project_file_discovery.sql")),
     (11, include_str!("migrations/0011_audio_tempo_key.sql")),
+    (12, include_str!("migrations/0012_daw_templates.sql")),
 ];
 
 pub fn run(connection: &mut Connection) -> AppResult<()> {

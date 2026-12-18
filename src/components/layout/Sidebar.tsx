@@ -21,11 +21,11 @@ function NavigationGroup({
   return (
     <div>
       {!collapsed && (
-        <p className="mb-2 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-stone-500">
+        <p className="mb-1.5 px-3 text-[0.7rem] font-medium text-stone-400">
           {label}
         </p>
       )}
-      <nav className="space-y-1" aria-label={label}>
+      <nav className="space-y-0.5" aria-label={label}>
         {items.map(({ icon: Icon, ...item }) => (
           <NavLink
             key={item.to}
@@ -34,15 +34,15 @@ function NavigationGroup({
             title={collapsed ? item.label : undefined}
             className={({ isActive }) =>
               [
-                "group flex h-10 items-center rounded-xl border text-sm font-medium transition",
+                "group flex h-10 items-center rounded-[11px] text-[0.82rem] font-medium transition duration-200",
                 collapsed ? "justify-center px-0" : "gap-3 px-3",
                 isActive
-                  ? "border-orange-400/20 bg-orange-400/10 text-orange-100"
-                  : "border-transparent text-stone-400 hover:bg-white/[0.04] hover:text-stone-100",
+                  ? "bg-white/[0.095] text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)] [&>svg]:text-orange-400"
+                  : "text-stone-400 hover:bg-white/[0.045] hover:text-stone-100",
               ].join(" ")
             }
           >
-            <Icon className="size-[1.05rem] shrink-0" strokeWidth={1.8} />
+            <Icon className="size-[1.05rem] shrink-0 transition-colors" strokeWidth={1.8} />
             {!collapsed && <span className="truncate">{item.label}</span>}
           </NavLink>
         ))}
@@ -59,17 +59,17 @@ export function Sidebar() {
   return (
     <aside
       className={[
-        "relative flex h-screen shrink-0 flex-col border-r border-white/[0.06] bg-[#11100f] transition-[width] duration-200",
-        collapsed ? "w-[4.75rem]" : "w-60",
+        "relative flex h-screen shrink-0 flex-col border-r border-white/[0.055] bg-[var(--app-sidebar)] transition-[width] duration-200",
+        collapsed ? "w-[4.5rem]" : "w-[13.75rem]",
       ].join(" ")}
     >
       <div
         className={[
-          "flex h-[4.5rem] items-center border-b border-white/[0.06]",
-          collapsed ? "justify-center" : "gap-3 px-5",
+          "flex h-[4.75rem] items-center",
+          collapsed ? "justify-center" : "gap-3 px-4",
         ].join(" ")}
       >
-        <span className="size-9 shrink-0 overflow-hidden rounded-xl bg-black">
+        <span className="size-9 shrink-0 overflow-hidden rounded-[10px] bg-black shadow-[0_2px_6px_rgb(0_0_0/0.35)]">
           <img
             src={chilliFlowLogo}
             alt=""
@@ -79,17 +79,17 @@ export function Sidebar() {
         </span>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-wide text-stone-100">
+            <p className="truncate text-[0.82rem] font-semibold text-stone-100">
               Chilli Flow
             </p>
-            <p className="text-[0.65rem] uppercase tracking-[0.2em] text-stone-600">
-              Flujo de producción
+            <p className="mt-0.5 text-[0.68rem] text-stone-400">
+              Estudio de producción
             </p>
           </div>
         )}
       </div>
 
-      <div className="flex-1 space-y-7 overflow-y-auto px-3 py-5">
+      <div className="flex-1 space-y-6 overflow-y-auto px-2.5 py-3">
         <NavigationGroup
           items={primaryNavigation}
           label="Colección"
@@ -97,26 +97,20 @@ export function Sidebar() {
         />
         <NavigationGroup
           items={managementNavigation}
-          label="Administrar"
+          label="Gestión"
           collapsed={collapsed}
         />
       </div>
 
-      <div className="border-t border-white/[0.06] p-3">
+      <div className="border-t border-white/[0.055] p-2.5">
         {!collapsed && (
-          <div className="mb-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
-            <div className="flex items-center gap-2 text-xs text-stone-400">
-              <span className="size-1.5 rounded-full bg-lime-400" />
-              MVP local
-            </div>
-            <p className="mt-1 text-[0.65rem] text-stone-600">MVP · 6 de 6</p>
-          </div>
+          <p className="mb-1 px-3 text-[0.65rem] text-stone-400">Chilli Flow · 0.1.0</p>
         )}
         <button
           type="button"
           onClick={toggleSidebar}
           className={[
-            "flex h-9 w-full items-center rounded-lg text-stone-500 transition hover:bg-white/[0.04] hover:text-stone-200",
+            "flex h-9 w-full items-center rounded-[10px] text-stone-500 transition hover:bg-white/[0.045] hover:text-stone-200 active:scale-[0.98]",
             collapsed ? "justify-center" : "gap-3 px-3",
           ].join(" ")}
           aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"}

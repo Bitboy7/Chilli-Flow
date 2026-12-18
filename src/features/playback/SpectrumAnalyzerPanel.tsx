@@ -65,7 +65,7 @@ export function SpectrumAnalyzerPanel({
   }, [analyser, isPlaying]);
 
   return (
-    <section id="global-spectrum" className="relative z-30 h-56 shrink-0 border-t border-white/[0.08] bg-[#12110f]" aria-labelledby="spectrum-title">
+    <section id="global-spectrum" className="relative z-30 h-56 shrink-0 border-t border-white/[0.08] bg-[var(--app-sidebar)]" aria-labelledby="spectrum-title">
       <header className="flex h-12 items-center justify-between gap-4 border-b border-white/[0.06] px-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-orange-400/10 text-orange-300">
@@ -114,8 +114,8 @@ function drawSpectrum(
 
   const styles = getComputedStyle(document.documentElement);
   const accent = styles.getPropertyValue("--color-orange-400").trim() || "#fb6a00";
-  const grid = "rgba(255,255,255,0.065)";
-  const label = "rgba(168,162,158,0.58)";
+  const grid = styles.getPropertyValue("--spectrum-grid").trim() || "rgba(255,255,255,0.065)";
+  const label = styles.getPropertyValue("--spectrum-label").trim() || "rgba(168,162,158,0.72)";
 
   context.font = "9px system-ui, sans-serif";
   context.textBaseline = "middle";

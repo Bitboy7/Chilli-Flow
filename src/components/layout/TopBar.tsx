@@ -15,7 +15,6 @@ import { useScanStore } from "../../stores/scan-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUiStore, type LibraryView } from "../../stores/ui-store";
 import { errorMessage } from "../../utils/errors";
-import { pageTitles } from "./navigation";
 
 function ViewButton({
   label,
@@ -37,10 +36,10 @@ function ViewButton({
       type="button"
       onClick={() => onSelect(view)}
       className={[
-        "grid size-8 place-items-center rounded-lg transition",
+        "grid size-8 place-items-center rounded-[9px] transition duration-150",
         isActive
-          ? "bg-white/10 text-stone-100"
-          : "text-stone-500 hover:text-stone-200",
+          ? "bg-[var(--app-surface-raised)] text-[var(--app-ink)] shadow-[0_1px_3px_rgb(0_0_0/0.2)]"
+          : "text-stone-400 hover:text-stone-100",
       ].join(" ")}
       aria-label={label}
       aria-pressed={isActive}
@@ -62,7 +61,6 @@ export function TopBar() {
   const isScanning = useScanStore((state) => state.isScanning);
   const startScan = useScanStore((state) => state.start);
   const pushToast = useToastStore((state) => state.push);
-  const pageTitle = pageTitles[pathname] ?? "Chilli Flow";
   const searchInput = useRef<HTMLInputElement>(null);
   const isProjectRoute = [
     "/library",
@@ -115,17 +113,10 @@ export function TopBar() {
   };
 
   return (
-    <header className="flex min-h-[4.5rem] flex-wrap items-center gap-3 border-b border-white/[0.06] bg-[#171513]/90 px-5 py-3 backdrop-blur-xl lg:flex-nowrap lg:px-7">
-      <div className="mr-auto min-w-36">
-        <p className="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-orange-400/70">
-          Workspace
-        </p>
-        <h1 className="text-lg font-semibold tracking-tight text-stone-100">
-          {pageTitle}
-        </h1>
-      </div>
+    <header className="relative z-[30] flex min-h-[4.75rem] flex-wrap items-center gap-2.5 border-b border-white/[0.055] bg-[color-mix(in_oklab,var(--app-bg)_88%,transparent)] px-5 py-3 backdrop-blur-xl lg:flex-nowrap lg:px-8">
+      <div className="mr-auto min-w-0" aria-hidden="true" />
 
-      <label className="order-3 flex h-10 w-full items-center gap-2.5 rounded-xl border border-white/[0.07] bg-black/20 px-3 text-stone-600 lg:order-none lg:max-w-sm">
+      <label className="order-3 flex h-9 w-full items-center gap-2.5 rounded-[11px] bg-white/[0.065] px-3 text-stone-400 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)] transition focus-within:bg-white/[0.09] focus-within:text-stone-200 lg:order-none lg:max-w-[24rem]">
         <Search className="size-4 shrink-0" />
         <input
           ref={searchInput}
@@ -136,9 +127,9 @@ export function TopBar() {
           placeholder={
             isProjectRoute ? "Buscar por nombre…" : "Buscar proyectos"
           }
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-stone-600 disabled:cursor-not-allowed"
+          className="min-w-0 flex-1 bg-transparent text-[0.82rem] text-stone-100 outline-none placeholder:text-stone-400 disabled:cursor-not-allowed"
         />
-        <kbd className="hidden rounded border border-white/10 px-1.5 py-0.5 text-[0.6rem] text-stone-600 xl:block">
+        <kbd className="hidden rounded-md bg-black/20 px-1.5 py-0.5 text-[0.58rem] text-stone-400 xl:block">
           Ctrl K
         </kbd>
       </label>
@@ -149,17 +140,17 @@ export function TopBar() {
         disabled={!isProjectRoute}
         title="Mostrar u ocultar filtros"
         className={[
-          "inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs transition disabled:cursor-not-allowed disabled:opacity-40",
+          "ios-control inline-flex h-9 items-center gap-2 rounded-[11px] px-3 text-xs disabled:cursor-not-allowed disabled:opacity-40",
           isFiltersOpen && isProjectRoute
-            ? "border-orange-400/20 bg-orange-400/10 text-orange-200"
-            : "border-white/[0.07] text-stone-500 hover:bg-white/[0.04] hover:text-stone-200",
+            ? "!border-orange-400/25 !bg-orange-400/10 text-orange-200"
+            : "text-stone-400",
         ].join(" ")}
       >
         <SlidersHorizontal className="size-3.5" />
         <span className="hidden xl:inline">Filtros</span>
       </button>
 
-      <div className="flex rounded-xl border border-white/[0.07] bg-black/20 p-1">
+      <div className="flex rounded-[11px] bg-white/[0.055] p-0.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.035)]">
         <ViewButton
           label="Vista de tarjetas"
           view="grid"
@@ -184,7 +175,7 @@ export function TopBar() {
         disabled={isScanning}
         title={isScanning ? "Escaneando carpetas" : "Escanear carpetas"}
         aria-label={isScanning ? "Escaneando carpetas" : "Escanear carpetas"}
-        className="group hidden size-11 shrink-0 place-items-center rounded-xl border border-white/[0.08] text-stone-400 transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.055] hover:text-stone-100 active:scale-95 disabled:cursor-wait disabled:text-orange-300 disabled:opacity-70 md:inline-grid"
+        className="ios-control group hidden size-9 shrink-0 place-items-center rounded-[11px] text-stone-400 disabled:cursor-wait disabled:text-orange-300 disabled:opacity-70 md:inline-grid"
       >
         <ScanSearch className={["size-4.5 transition-transform duration-200 group-hover:scale-105", isScanning ? "animate-pulse" : ""].join(" ")} aria-hidden="true" />
       </button>
@@ -194,7 +185,7 @@ export function TopBar() {
         disabled={isScanning}
         title="Importar carpeta"
         aria-label="Importar carpeta"
-        className="group inline-grid size-11 shrink-0 place-items-center rounded-xl border border-white/[0.08] text-stone-400 transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.055] hover:text-stone-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+        className="ios-control group inline-grid size-9 shrink-0 place-items-center rounded-[11px] text-stone-400 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <FolderPlus className="size-4.5 transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden="true" />
       </button>
@@ -202,7 +193,7 @@ export function TopBar() {
         to="/projects/new"
         title="Crear nuevo proyecto"
         aria-label="Crear nuevo proyecto"
-        className="group inline-grid size-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-stone-950 transition duration-200 hover:bg-orange-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
+        className="group inline-grid size-9 shrink-0 place-items-center rounded-[11px] bg-orange-500 text-[#1b0c02] shadow-[0_2px_6px_color-mix(in_oklab,var(--color-orange-500)_28%,transparent)] transition duration-200 hover:bg-orange-400 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
       >
         <FilePlus2 className="size-4.5 transition-transform duration-200 group-hover:scale-105" aria-hidden="true" />
       </Link>

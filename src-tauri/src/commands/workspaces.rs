@@ -2,7 +2,9 @@ use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::{
-    models::{CreateWorkspaceInput, DawInstallation, ProjectDetail},
+    models::{
+        AddDawTemplateInput, CreateWorkspaceInput, DawInstallation, DawTemplate, ProjectDetail,
+    },
     scanner::normalize_extension,
     services::WorkspaceService,
     state::AppState,
@@ -13,6 +15,29 @@ pub async fn list_daw_installations() -> Result<Vec<DawInstallation>, String> {
     tauri::async_runtime::spawn_blocking(WorkspaceService::installations)
         .await
         .map_err(|error| format!("No se pudo detectar los DAWs instalados: {error}"))
+}
+
+#[tauri::command]
+pub fn list_daw_templates(state: State<'_, AppState>) -> Result<Vec<DawTemplate>, String> {
+    WorkspaceService::templates(&state).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn add_daw_template(
+    state: State<'_, AppState>,
+    input: AddDawTemplateInput,
+) -> Result<DawTemplate, String> {
+    WorkspaceService::add_template(&state, input).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn set_default_daw_template(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    WorkspaceService::set_default_template(&state, id).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn remove_daw_template(state: State<'_, AppState>, id: i64) -> Result<(), String> {
+    WorkspaceService::remove_template(&state, id).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
